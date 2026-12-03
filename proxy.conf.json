@@ -1,0 +1,9 @@
+{
+  "/api": {
+    "target": "https://79ljhwkztd.execute-api.ap-south-1.amazonaws.com",
+    "secure": true,
+    "changeOrigin": true,
+    "pathRewrite": { "^/api": "/dev" },
+    "logLevel": "warn"
+  }
+}

@@ -1,4 +1,4 @@
 {
-  "apiBaseUrl": "https://79ljhwkztd.execute-api.ap-south-1.amazonaws.com/dev",
-  "environment": "dev"
+  "apiBaseUrl": "/api",
+  "environment": "local"
 }

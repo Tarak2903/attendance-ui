@@ -14,12 +14,13 @@ Second step: authenticator app (TOTP, with first-time QR setup) **or** a code em
 
 ```
 npm ci
-npm start          # http://localhost:4200, uses public/config.json (dev API)
+npm start          # http://localhost:4200; /api is proxied to the dev API (proxy.conf.json), so no CORS needed
 npm test           # unit tests (vitest)
 npm run build
 ```
 
-`http://localhost:4200` is on the dev CORS allow-list of the attendance backend.
+The backends only allow the hosted S3 origin for CORS, so local runs go through the dev-server proxy
+(`public/config.json` has `apiBaseUrl: "/api"`). CI replaces `config.json` on every deploy.
 
 ## Runtime config
 
