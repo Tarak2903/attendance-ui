@@ -1,0 +1,65 @@
+name: ci-cd
+
+on:
+  pull_request:
+    branches: [dev, prod]
+  push:
+    branches: [dev, prod]
+
+permissions:
+  id-token: write   # GitHub OIDC -> AWS role (no stored AWS keys)
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx ng test --watch=false
+      - run: npx ng build
+
+  deploy:
+    needs: test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    # dev branch -> "dev" environment/stack, prod branch -> "prod" environment/stack (approval gate on prod).
+    # Each GitHub Environment holds: AWS_ROLE_ARN, AWS_REGION, S3_BUCKET, API_BASE_URL.
+    environment: ${{ github.ref_name == 'prod' && 'prod' || 'dev' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx ng build
+
+      # One build serves every environment; only config.json differs.
+      - name: Write runtime config
+        run: |
+          printf '{\n  "apiBaseUrl": "%s",\n  "environment": "%s"\n}\n' \
+            "${{ vars.API_BASE_URL }}" "${{ github.ref_name == 'prod' && 'prod' || 'dev' }}" \
+            > dist/attendance-frontend/browser/config.json
+          cat dist/attendance-frontend/browser/config.json
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Upload to S3
+        run: |
+          SRC=dist/attendance-frontend/browser
+          # Hashed assets: cache for a year. index.html + config.json: always revalidate.
+          aws s3 sync "$SRC" "s3://${{ vars.S3_BUCKET }}" --delete \
+            --exclude index.html --exclude config.json \
+            --cache-control "public,max-age=31536000,immutable"
+          aws s3 cp "$SRC/index.html" "s3://${{ vars.S3_BUCKET }}/index.html" \
+            --cache-control "no-cache" --content-type "text/html; charset=utf-8"
+          aws s3 cp "$SRC/config.json" "s3://${{ vars.S3_BUCKET }}/config.json" \
+            --cache-control "no-cache" --content-type "application/json"

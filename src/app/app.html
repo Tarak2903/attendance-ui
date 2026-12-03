@@ -1,0 +1,22 @@
+<header class="topbar">
+  <div class="inner">
+    <a class="brand" routerLink="/">Attendance</a>
+    @if (env && env !== 'prod') {
+      <span class="env" title="Environment">{{ env }}</span>
+    }
+    @if (auth.isAuthenticated()) {
+      <nav aria-label="Main">
+        <a routerLink="/dashboard" routerLinkActive="active">Dashboard</a>
+        <a routerLink="/history" routerLinkActive="active">History</a>
+      </nav>
+      <div class="user">
+        <span class="muted">{{ auth.username() }}</span>
+        <button class="btn secondary" type="button" (click)="signOut()">Sign out</button>
+      </div>
+    }
+  </div>
+</header>
+
+<main class="page">
+  <router-outlet />
+</main>

@@ -1,0 +1,95 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Static website hosting for the attendance UI (S3 website endpoint, no CloudFront) plus the
+  IAM role GitHub Actions assumes (OIDC) to upload the build. Deploy once per environment:
+  stack attendance-frontend-dev and attendance-frontend-prod.
+
+Parameters:
+  Env:
+    Type: String
+    AllowedValues: [dev, prod]
+  GitHubRepo:
+    Type: String
+    Description: owner/repo of the FRONTEND repository
+  GitHubImmutableRepoPrefix:
+    Type: String
+    Description: >
+      Immutable OIDC subject prefix, repo:<owner>@<ownerId>/<repo>@<repoId>
+      (gh api repos/OWNER/REPO/actions/oidc/customization/sub). Both subject forms are trusted.
+
+Resources:
+  SiteBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Delete
+    Properties:
+      BucketName: !Sub attendance-frontend-${Env}-${AWS::AccountId}
+      WebsiteConfiguration:
+        IndexDocument: index.html
+        ErrorDocument: index.html
+      # A public website bucket must allow a public-read policy. Nothing else is public:
+      # only s3:GetObject below, no listing and no writes.
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: false
+        RestrictPublicBuckets: false
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+
+  SiteBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref SiteBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: PublicReadObjects
+            Effect: Allow
+            Principal: "*"
+            Action: s3:GetObject
+            Resource: !Sub ${SiteBucket.Arn}/*
+
+  DeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub attendance-frontend-deploy-${Env}
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Sub arn:aws:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub:
+                  - !Sub repo:${GitHubRepo}:environment:${Env}
+                  - !Sub ${GitHubImmutableRepoPrefix}:environment:${Env}
+      Policies:
+        - PolicyName: upload-site
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - s3:ListBucket
+                  - s3:GetBucketLocation
+                Resource: !GetAtt SiteBucket.Arn
+              - Effect: Allow
+                Action:
+                  - s3:PutObject
+                  - s3:DeleteObject
+                  - s3:GetObject
+                Resource: !Sub ${SiteBucket.Arn}/*
+
+Outputs:
+  WebsiteUrl:
+    Description: Give this origin to the API owners for the CORS allow-list
+    Value: !GetAtt SiteBucket.WebsiteURL
+  BucketName:
+    Value: !Ref SiteBucket
+  DeployRoleArn:
+    Description: GitHub Environment variable AWS_ROLE_ARN
+    Value: !GetAtt DeployRole.Arn
