@@ -6,7 +6,7 @@ import { AuthService } from './auth.service';
 import { ConfigService } from './config.service';
 
 /** Endpoints that must NOT carry a bearer token (sign-in steps and token refresh). */
-const PUBLIC_PATHS = ['/auth/login', '/auth/challenge', '/auth/mfa/totp/setup', '/auth/refresh'];
+const PUBLIC_PATHS = ['/auth/login', '/auth/challenge', '/auth/mfa/totp/setup', '/auth/refresh', '/auth/signup'];
 
 function withToken(req: HttpRequest<unknown>, token: string | null): HttpRequest<unknown> {
   return token ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req;

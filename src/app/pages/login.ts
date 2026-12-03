@@ -1,12 +1,12 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { errorMessage } from '../core/auth-errors';
 import { AuthService } from '../core/auth.service';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RouterLink],
   template: `
     <section class="card narrow">
       <h1>Sign in</h1>
@@ -14,6 +14,9 @@ import { AuthService } from '../core/auth.service';
 
       @if (expired) {
         <div class="alert info" role="status">Your session ended. Please sign in again.</div>
+      }
+      @if (registered) {
+        <div class="alert info" role="status">Account created. Sign in to continue.</div>
       }
       @if (error()) {
         <div class="alert error" role="alert">{{ error() }}</div>
@@ -32,6 +35,7 @@ import { AuthService } from '../core/auth.service';
           {{ busy() ? 'Signing in…' : 'Continue' }}
         </button>
       </form>
+      <p class="muted">New here? <a routerLink="/signup">Create an account</a></p>
     </section>
   `,
 })
@@ -39,7 +43,9 @@ export class LoginPage {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
-  protected readonly expired = inject(ActivatedRoute).snapshot.queryParamMap.has('expired');
+  private readonly query = inject(ActivatedRoute).snapshot.queryParamMap;
+  protected readonly expired = this.query.has('expired');
+  protected readonly registered = this.query.has('registered');
 
   protected readonly busy = signal(false);
   protected readonly error = signal('');

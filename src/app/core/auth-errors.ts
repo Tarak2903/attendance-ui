@@ -9,6 +9,10 @@ const MESSAGES: Record<string, string> = {
   INVALID_PASSWORD: 'That password does not meet the password rules.',
   PASSWORD_RESET_REQUIRED: 'A password reset is required. Contact your administrator.',
   MISSING_FIELDS: 'Please fill in all fields.',
+  INVALID_EMAIL: 'Please enter a valid email address.',
+  ACCOUNT_EXISTS: 'An account with this email already exists. Sign in instead.',
+  CODE_MISMATCH: 'That code is not correct. Please try again.',
+  CODE_EXPIRED: 'That code has expired. Use "Send a new code".',
 };
 
 /** Error codes that mean the sign-in attempt can no longer continue. */

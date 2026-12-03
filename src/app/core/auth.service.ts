@@ -92,6 +92,19 @@ export class AuthService {
       );
   }
 
+  // ------------------------------------------------------------------ self-service sign-up
+  signUp(email: string, password: string): Observable<unknown> {
+    return this.http.post(this.url('/auth/signup'), { action: 'register', email, password });
+  }
+
+  confirmSignUp(email: string, code: string): Observable<unknown> {
+    return this.http.post(this.url('/auth/signup'), { action: 'confirm', email, code: code.trim() });
+  }
+
+  resendSignUpCode(email: string): Observable<unknown> {
+    return this.http.post(this.url('/auth/signup'), { action: 'resend', email });
+  }
+
   /** First-time enrolment: returns the secret + otpauth URI to show as a QR code. */
   startTotpSetup(): Observable<TotpSetupStart> {
     const p = this.requirePending();
