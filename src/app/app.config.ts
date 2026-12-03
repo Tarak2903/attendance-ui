@@ -15,9 +15,12 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes, withHashLocation()),
     provideHttpClient(withInterceptors([authInterceptor])),
     provideAppInitializer(async () => {
-      await inject(ConfigService).load();
+      // inject() only works synchronously: grab everything before the first await (else NG0203).
+      const config = inject(ConfigService);
+      const auth = inject(AuthService);
+      await config.load();
       // After a page reload, restore the session from the refresh token (if any).
-      await firstValueFrom(inject(AuthService).restoreSession());
+      await firstValueFrom(auth.restoreSession());
     }),
   ],
 };
