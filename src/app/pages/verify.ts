@@ -140,8 +140,15 @@ export class VerifyPage implements OnDestroy {
     this.begin();
     this.auth.startTotpSetup().subscribe({
       next: async (res) => {
-        const QRCode = await import('qrcode');
-        this.qr.set(await QRCode.toDataURL(res.otpauthUri, { width: 200, margin: 1 }));
+        // qrcode is CommonJS: depending on the bundler its API is on the namespace or on `default`.
+        // A QR failure must not block enrolment: the secret key can be typed into the app instead.
+        try {
+          const mod: any = await import('qrcode');
+          const QRCode = typeof mod.toDataURL === 'function' ? mod : mod.default;
+          this.qr.set(await QRCode.toDataURL(res.otpauthUri, { width: 200, margin: 1 }));
+        } catch {
+          this.qr.set('');
+        }
         this.secret.set(res.secretCode);
         this.busy.set(false);
         this.reset('setup');
